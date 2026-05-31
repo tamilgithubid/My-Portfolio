@@ -1,84 +1,146 @@
-import { useState, useEffect } from 'react';
-import { PhoneCall, PhoneOff, Mic, RefreshCw, Volume2 } from 'lucide-react';
+import { useState, useEffect, useRef } from 'react';
+import { PhoneCall, PhoneOff, Mic, RefreshCw, Volume2, ShieldAlert, ArrowUpRight } from 'lucide-react';
+import synth from '../../lib/synthManager';
 
 type CallState = 'idle' | 'connecting' | 'connected' | 'thinking' | 'speaking';
+
+interface VoiceQueryPreset {
+  query: string;
+  response: string;
+}
 
 export default function VoiceAgentPlayground() {
   const [callState, setCallState] = useState<CallState>('idle');
   const [transcript, setTranscript] = useState<string>('');
-  const [waveHeights, setWaveHeights] = useState<number[]>([15, 15, 15, 15, 15, 15, 15, 15, 15, 15]);
+  const [amplitude, setAmplitude] = useState<number>(1);
+  const [speechSupported, setSpeechSupported] = useState(false);
+  const currentUtteranceRef = useRef<SpeechSynthesisUtterance | null>(null);
 
-  // Handle equalizer wave animation based on states
+  const presets: VoiceQueryPreset[] = [
+    {
+      query: "Tell me about Tamil's SaaS engineering experience.",
+      response: "Tamil served as the lead developer at 10xScale.ai, where he deployed high-performance SaaS CRM platforms that served over ten thousand active users, achieving a forty percent efficiency gain."
+    },
+    {
+      query: "What is his core Generative AI tech stack?",
+      response: "Tamil specializes in Python, Next.js, and FastAPI. He designs advanced RAG pipelines with vector indices including Pinecone, ChromaDB, and real-time streaming WebSockets."
+    },
+    {
+      query: "How can I contact or hire Tamilarasan?",
+      response: "You can reach Tamil directly by email at tamilarasansundarraj@gmail.com. He is ready to discuss high-impact full stack and Generative AI developer roles immediately."
+    }
+  ];
+
+  // Verify speech synthesis capability in browser
+  useEffect(() => {
+    if (typeof window !== 'undefined' && 'speechSynthesis' in window) {
+      setSpeechSupported(true);
+    }
+  }, []);
+
+  // Equalizer amplitude animations based on voice state
   useEffect(() => {
     if (callState === 'idle') {
-      setWaveHeights([4, 4, 4, 4, 4, 4, 4, 4, 4, 4]);
+      setAmplitude(1);
       return;
     }
 
     let intervalId: number;
 
-    const animateWave = () => {
-      setWaveHeights(() => {
-        return Array.from({ length: 10 }, () => {
-          if (callState === 'connecting') return Math.random() * 8 + 4;
-          if (callState === 'thinking') return Math.sin(Date.now() / 150) * 8 + 10; // Slow, breathing roll
-          if (callState === 'speaking') return Math.random() * 32 + 8; // High active spikes
-          return Math.random() * 12 + 6; // Listening state (small activity)
-        });
+    const animateAmplitude = () => {
+      setAmplitude(() => {
+        if (callState === 'connecting') return 1 + Math.random() * 0.15;
+        if (callState === 'thinking') return 1 + Math.sin(Date.now() / 120) * 0.25; // slow breathing orbit
+        if (callState === 'speaking') return 1.2 + Math.random() * 0.75; // high active orbital warping spikes
+        return 1.05 + Math.random() * 0.1; // listening orbit
       });
     };
 
-    intervalId = window.setInterval(animateWave, 100);
+    intervalId = window.setInterval(animateAmplitude, 50);
     return () => clearInterval(intervalId);
   }, [callState]);
 
-  // Automated conversation transcript sequence to simulate full call RAG loops!
-  const triggerSimulation = () => {
+  // Handle TTS speak loop safely
+  const speakText = (text: string, onEndCallback?: () => void) => {
+    if (!speechSupported) {
+      // Fallback timer if SpeechSynthesis is blocked or unsupported
+      setCallState('speaking');
+      setTimeout(() => {
+        setCallState('connected');
+        if (onEndCallback) onEndCallback();
+      }, 3500);
+      return;
+    }
+
+    // Cancel any ongoing speeches
+    window.speechSynthesis.cancel();
+
+    const utterance = new SpeechSynthesisUtterance(text);
+    currentUtteranceRef.current = utterance;
+    
+    // Choose robotic sounding parameters
+    utterance.pitch = 1.05;
+    utterance.rate = 1.02;
+
+    utterance.onstart = () => {
+      setCallState('speaking');
+    };
+
+    utterance.onend = () => {
+      setCallState('connected');
+      if (onEndCallback) onEndCallback();
+    };
+
+    utterance.onerror = () => {
+      setCallState('connected');
+    };
+
+    window.speechSynthesis.speak(utterance);
+  };
+
+  const triggerVocalSimulation = () => {
+    synth.playConfirmSound();
     setCallState('connecting');
-    setTranscript('Establishing secure WebSocket connection...');
+    setTranscript('Initiating cyber link and fetching AI speech agent...');
 
     setTimeout(() => {
-      setCallState('speaking');
-      setTranscript("Agent: 'Connected. Hello! I am Tamil's RAG Voice Agent. Ask me about his scalable Python microservices.'");
+      const welcome = "Hello! Connection established. I am Tamilarasan's voice assistant. Click any of the query options below to ask me about his tech achievements.";
+      setTranscript(`Agent: "${welcome}"`);
+      speakText(welcome);
     }, 1500);
+  };
 
-    setTimeout(() => {
-      setCallState('connected'); // Listening
-      setTranscript("User: 'Tell me about his FastAPI RAG pipelines.'");
-    }, 4500);
+  const handleQuerySelect = (preset: VoiceQueryPreset) => {
+    synth.playClickSound();
+    setTranscript(`You: "${preset.query}"`);
+    setCallState('thinking');
 
+    // Simulate database lookup latency before speaking
     setTimeout(() => {
-      setCallState('thinking');
-      setTranscript("Thinking... Searching Vector Database (Pinecone) & querying LLM...");
-    }, 6500);
-
-    setTimeout(() => {
-      setCallState('speaking');
-      setTranscript("Agent: 'Tamil builds high-speed FastAPI APIs using LangChain. He optimized CRM pipelines to deliver 40% chatbot accuracy improvements.'");
-    }, 8500);
-
-    setTimeout(() => {
-      setCallState('connected'); // Back to listening
-      setTranscript("Agent IDLE. Listening for microphone input...");
-    }, 13500);
+      setTranscript(`Agent: "${preset.response}"`);
+      speakText(preset.response);
+    }, 1000);
   };
 
   const startCall = () => {
-    triggerSimulation();
+    triggerVocalSimulation();
   };
 
   const endCall = () => {
+    if (speechSupported) {
+      window.speechSynthesis.cancel();
+    }
     setCallState('idle');
-    setTranscript('Call disconnected.');
+    setTranscript('Vocal matrix offline. Secure line terminated.');
   };
 
   const getStatusText = () => {
     switch (callState) {
-      case 'connecting': return 'CONNECTING...';
-      case 'connected': return 'AGENT LISTENING';
-      case 'thinking': return 'THINKING...';
-      case 'speaking': return 'AGENT SPEAKING';
-      default: return 'AGENT OFFLINE';
+      case 'connecting': return 'INITIALIZING VOICE ENVELOPE...';
+      case 'connected': return 'SECURE LINE: WAITING INPUT';
+      case 'thinking': return 'GROUNDING AGENT KNOWLEDGE...';
+      case 'speaking': return 'TRANSMITTING SYNTHESIZED SPEECH';
+      default: return 'VOICE SIMULATOR OFFLINE';
     }
   };
 
@@ -103,56 +165,94 @@ export default function VoiceAgentPlayground() {
             {getStatusText()}
           </span>
         </div>
-        <span className="font-mono text-[9px] text-white/30 tracking-widest">VOICE_RAG: v1.0</span>
+        <span className="font-mono text-[9px] text-white/30 tracking-widest font-semibold">VOICE_SPEECH: v4.0</span>
       </div>
 
-      {/* Main Equalizer Visualizer Block */}
-      <div className="h-16 flex items-center justify-center gap-1.5 mb-4 border border-white/5 bg-white/[0.01] rounded-xl relative">
-        {/* Dynamic Equalizer Bars */}
-        {waveHeights.map((h, i) => (
-          <div
-            key={i}
-            className="w-1.5 rounded-full transition-all duration-100 ease-out"
-            style={{
-              height: `${h}px`,
-              background: callState === 'speaking' 
-                ? 'var(--color-accent-cyan)' 
-                : callState === 'thinking' 
-                  ? 'var(--color-accent-purple)' 
-                  : 'rgba(255, 255, 255, 0.25)',
-              boxShadow: callState === 'speaking' 
-                ? '0 0 10px var(--color-accent-cyan)' 
-                : callState === 'thinking' 
-                  ? '0 0 10px var(--color-accent-purple)' 
-                  : 'none'
-            }}
-          />
-        ))}
-
-        {/* Ambient mic icon indicator inside the wave block */}
-        {callState === 'connected' && (
-          <Mic size={12} className="absolute right-3 text-green-400 animate-pulse" />
-        )}
-        {callState === 'speaking' && (
-          <Volume2 size={12} className="absolute right-3 text-[var(--color-accent-cyan)] animate-bounce" />
-        )}
-        {callState === 'thinking' && (
-          <RefreshCw size={12} className="absolute right-3 text-[var(--color-accent-purple)] animate-spin" />
-        )}
+      {/* Visual Sandbox Guide Instruction Banner */}
+      <div className="mb-4 p-2.5 rounded-xl border border-amber-500/20 bg-amber-500/5 text-[9px] font-mono text-amber-400/90 leading-relaxed">
+        <span className="font-semibold text-amber-300 mr-1">[SYSTEM_DIRECTIVE]:</span>
+        Dial the audio link below to activate Tamil's CV model and ask questions via native Speech Synthesis.
       </div>
 
-      {/* Simulated Transcript Output Box */}
-      <div className="h-14 overflow-y-auto mb-5 p-3 rounded-lg border border-white/5 bg-black/40 font-mono text-[9px] leading-relaxed text-white/70">
+      {/* Main Conic Concentric Orbital Rings */}
+      <div className="h-32 flex items-center justify-center border border-white/5 bg-white/[0.01] rounded-xl relative overflow-hidden mb-4">
+        {/* Orbital concentric rings */}
+        <div 
+          className="absolute rounded-full border border-dashed border-[var(--color-accent-cyan)]/25 transition-all duration-300 ease-out"
+          style={{
+            width: `${70 * amplitude}px`,
+            height: `${70 * amplitude}px`,
+            transform: `rotate(${Date.now() / 40}deg)`,
+            boxShadow: callState === 'speaking' ? '0 0 15px rgba(34,211,238,0.2)' : 'none'
+          }}
+        />
+        <div 
+          className="absolute rounded-full border border-dotted border-[var(--color-accent-purple)]/30 transition-all duration-300 ease-out"
+          style={{
+            width: `${100 * (amplitude * 0.95)}px`,
+            height: `${100 * (amplitude * 0.95)}px`,
+            transform: `rotate(-${Date.now() / 60}deg)`,
+            boxShadow: callState === 'thinking' ? '0 0 20px rgba(108,99,255,0.2)' : 'none'
+          }}
+        />
+        <div 
+          className="absolute rounded-full border border-solid border-white/10 transition-all duration-300 ease-out"
+          style={{
+            width: `${130 * (1 / amplitude)}px`,
+            height: `${130 * (1 / amplitude)}px`,
+            transform: `scale(${callState === 'speaking' ? 1.05 : 1})`
+          }}
+        />
+
+        {/* Center Indicator */}
+        <div className={`w-8 h-8 rounded-full flex items-center justify-center transition-all duration-300 ${
+          callState === 'speaking' ? 'bg-[var(--color-accent-cyan)] text-black' :
+          callState === 'thinking' ? 'bg-[var(--color-accent-purple)] text-white animate-pulse' :
+          callState === 'connected' ? 'bg-green-500/20 text-green-400 border border-green-500/30' : 'bg-white/5 text-white/40'
+        }`}>
+          {callState === 'speaking' ? <Volume2 size={12} className="animate-bounce" /> :
+           callState === 'thinking' ? <RefreshCw size={12} className="animate-spin" /> :
+           callState === 'connected' ? <Mic size={12} className="animate-pulse" /> : <Mic size={12} />}
+        </div>
+      </div>
+
+      {/* RAG Transcripts Output Box */}
+      <div className="h-14 overflow-y-auto mb-4 p-3 rounded-lg border border-white/5 bg-black/45 font-mono text-[9px] leading-relaxed text-white/70">
         {transcript ? (
           <div className="transition-all duration-300">
             {transcript}
           </div>
         ) : (
-          <div className="text-white/30 italic">Initialize voice call to run RAG conversation simulations...</div>
+          <div className="text-white/30 italic">Establish cyber vocal link to query AI Speech Synthesis model...</div>
         )}
       </div>
 
-      {/* Dial Call Controls */}
+      {/* Preset interactive voice selectors (rendered only when call is connected/listening) */}
+      {callState === 'connected' && (
+        <div className="space-y-1.5 mb-4 animate-fadeIn">
+          <div className="text-[8px] font-mono text-white/30 uppercase tracking-widest font-semibold">Microphone Queries Available:</div>
+          {presets.map((preset, idx) => (
+            <button
+              key={idx}
+              onClick={() => handleQuerySelect(preset)}
+              className="w-full p-2 text-left rounded-lg border border-white/5 bg-white/[0.01] hover:bg-white/[0.04] text-white/70 hover:text-[var(--color-accent-cyan)] font-mono text-[8px] transition-all duration-300 flex items-center justify-between cursor-pointer"
+            >
+              <span>{preset.query}</span>
+              <ArrowUpRight size={10} className="opacity-45 hover:opacity-100 shrink-0 ml-2" />
+            </button>
+          ))}
+        </div>
+      )}
+
+      {/* Browser Speech Compatibility Warning */}
+      {!speechSupported && callState !== 'idle' && (
+        <div className="flex items-center gap-1.5 mb-4 text-amber-400 text-[8px] font-mono border border-amber-400/20 bg-amber-400/5 p-2 rounded-lg">
+          <ShieldAlert size={10} />
+          <span>SpeechSynthesis blocked/unsupported. Simulator will run in visual fallback mode.</span>
+        </div>
+      )}
+
+      {/* Call Dial Controls */}
       <div className="flex gap-4">
         {callState === 'idle' ? (
           <button
@@ -160,7 +260,7 @@ export default function VoiceAgentPlayground() {
             className="flex-1 py-2.5 rounded-xl border border-white/10 hover:border-green-400 hover:bg-green-400/10 transition-all duration-300 font-mono text-[9px] uppercase tracking-widest text-white/80 hover:text-green-400 flex items-center justify-center gap-2 cursor-pointer"
           >
             <PhoneCall size={10} />
-            <span>Dial AI Agent</span>
+            <span>Connect Audio Link</span>
           </button>
         ) : (
           <button
@@ -168,7 +268,7 @@ export default function VoiceAgentPlayground() {
             className="flex-1 py-2.5 rounded-xl border border-red-500/20 hover:border-red-500 hover:bg-red-500/10 transition-all duration-300 font-mono text-[9px] uppercase tracking-widest text-red-500/80 hover:text-red-500 flex items-center justify-center gap-2 cursor-pointer"
           >
             <PhoneOff size={10} />
-            <span>End Call</span>
+            <span>Terminate Audio Link</span>
           </button>
         )}
       </div>

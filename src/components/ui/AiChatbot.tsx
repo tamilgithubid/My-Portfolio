@@ -1,5 +1,8 @@
 import { useState, useRef, useEffect } from 'react';
 import { Bot, MessageSquareCode, Send, User, Sparkles, X } from 'lucide-react';
+import synth from '../../lib/synthManager';
+
+type BotPersona = 'Recruiter' | 'CTO' | 'Commander';
 
 interface Message {
   sender: 'ai' | 'user';
@@ -11,6 +14,7 @@ export default function AiChatbot() {
   const [messages, setMessages] = useState<Message[]>([]);
   const [input, setInput] = useState('');
   const [isTyping, setIsTyping] = useState(false);
+  const [persona, setPersona] = useState<BotPersona>('Recruiter');
   const messagesEndRef = useRef<HTMLDivElement>(null);
 
   // Initial welcome message stream
@@ -36,56 +40,110 @@ export default function AiChatbot() {
     "Explain your RAG experience."
   ];
 
-  // Local Semantic Intent Rules Engine (simulates a highly robust RAG chatbot client-side!)
-  const queryIntent = (query: string): string => {
+  // Local Semantic Intent Rules Engine adapting to recruiter personas
+  const queryIntent = (query: string, currentPersona: BotPersona): string => {
     const q = query.toLowerCase();
     
+    let prefix = '';
+    if (currentPersona === 'Commander') {
+      prefix = '<b>[MISSION_LOG_SECURE]</b> ';
+    } else if (currentPersona === 'CTO') {
+      prefix = '<b>[CTO_LOG: TECH_METRIC_OK]</b> ';
+    }
+
     // 1. Tech Stack / Skills Intent
     if (q.includes('stack') || q.includes('skill') || q.includes('technolog') || q.includes('lang') || q.includes('code') || q.includes('react') || q.includes('next') || q.includes('python')) {
-      return "Tamil's robust tech stack is designed for scalable, production-ready systems:\n\n" +
-             "• <b>Frontend:</b> React.js, Next.js (App Router, Server Components), TypeScript, Tailwind CSS, Shadcn/UI, Storybook.\n" +
-             "• <b>Backend & APIs:</b> Python, FastAPI, Flask, Django, REST APIs, GraphQL, WebSockets.\n" +
-             "• <b>GenAI & RAG:</b> LangChain, OpenAI/Claude APIs, Hugging Face, vector databases (Pinecone, Chroma, Typesense), Prompt Engineering, and MCP.\n" +
+      if (currentPersona === 'CTO') {
+        return prefix + "Tamil's robust, enterprise-ready engineering stack details:\n\n" +
+               "• <b>Frontend Architecture:</b> React 19, Next.js (App Router, Server Components), TypeScript, Tailwind CSS, Shadcn/UI, Storybook. Component-driven architecture.\n" +
+               "• <b>Backend & APIs:</b> Python, FastAPI (asynchronous threads), WebSockets, Django microservices nodes, REST APIs, GraphQL.\n" +
+               "• <b>GenAI & RAG:</b> LangChain context wrappers, Pinecone vector dimensions, Chroma DB, FAISS similarity search scoring, Prompt Engineering, Model Context Protocol (MCP).\n" +
+               "• <b>DevOps & DBs:</b> PostgreSQL clusters, MongoDB, Redis caching layers, Docker orchestration, Kubernetes nodes, AWS infra pipelines, GitHub CI/CD automation.";
+      }
+      if (currentPersona === 'Commander') {
+        return prefix + "COMMENCE SYSTEM TELEMETRY INJECTION:\n\n" +
+               "• <b>WEAPONRY_FRONTEND:</b> Next.js Server Components, React hooks, TypeScript.\n" +
+               "• <b>PROPULSION_BACKEND:</b> FastAPI async pipelines, WebSockets node clusters.\n" +
+               "• <b>INTELLIGENCE_CORE:</b> LangChain RAG vector matching (FAISS score: 0.94).\n" +
+               "• <b>DATASHIELD:</b> PostgreSQL, Redis cache layers, Docker capsule container systems.";
+      }
+      return "Tamil's full-stack technology stack is designed to build modern, high-performance web products:\n\n" +
+             "• <b>Frontend:</b> React.js, Next.js, TypeScript, Tailwind CSS, Shadcn/UI.\n" +
+             "• <b>Backend:</b> Python, FastAPI, WebSockets, Node.js.\n" +
+             "• <b>AI & RAG:</b> LangChain, Pinecone, Vector Pipelines, Prompt Engineering.\n" +
              "• <b>Databases:</b> PostgreSQL, MongoDB, Redis, Firebase.\n" +
-             "• <b>DevOps:</b> Git, GitHub Actions (CI/CD), Docker, Kubernetes, AWS, Azure, Vercel.";
+             "• <b>DevOps:</b> Docker, AWS, GitHub Actions (CI/CD).";
     }
 
     // 2. Availability / Hire / Location Intent
     if (q.includes('hire') || q.includes('job') || q.includes('availab') || q.includes('work') || q.includes('role') || q.includes('freelance')) {
-      return "Tamil is currently **available** for selected freelance opportunities and open to discussing full-time engineering positions in high-impact development teams.\n\n" +
-             "• <b>Status:</b> Open for Hire\n" +
-             "• <b>Preferred Locations:</b> Hyderabad, India / Remote\n" +
-             "• <b>Primary Roles:</b> Full Stack Developer, Frontend Architect, GenAI & RAG Engineer\n\n" +
-             "You can directly invite him to interview at <b>tamilarasansundarraj@gmail.com</b>!";
+      if (currentPersona === 'CTO') {
+        return prefix + "Tamil is currently **available** for selective freelance contracts and full-time senior development positions.\n\n" +
+               "• <b>Primary Roles:</b> Full Stack Engineer, GenAI & RAG Developer, Frontend Architect\n" +
+               "• <b>Location Policy:</b> Remote or Hybrid (Hyderabad/Coimbatore, India)\n" +
+               "• <b>Technical Fit:</b> Shines in high-velocity agile engineering squads building SaaS or AI integrations.\n\n" +
+               "Direct API endpoint: invite him to interview at <b>tamilarasansundarraj@gmail.com</b>!";
+      }
+      if (currentPersona === 'Commander') {
+        return prefix + "TACTICAL AVAILABILITY DECREE:\n\n" +
+               "• <b>BATTLE_STATUS:</b> Open for Hire / Direct Engagements\n" +
+               "• <b>OPERATIONAL_CORE:</b> Senior Full Stack / AI System Engineer\n" +
+               "• <b>BASE_COORDINATES:</b> Remote Operation Center (Hyderabad / Coimbatore)\n\n" +
+               "Transmit direct liaison signal to: <b>tamilarasansundarraj@gmail.com</b>!";
+      }
+      return "Tamil is **fully available** for interesting freelance opportunities and open to discussing full-time software engineering roles in high-impact development teams:\n\n" +
+             "• <b>Current Status:</b> Open to Hire\n" +
+             "• <b>Role Prefs:</b> Full Stack Developer, Frontend Architect, GenAI Engineer\n" +
+             "• <b>Locations:</b> Hyderabad, Coimbatore, or Remote\n\n" +
+             "You can reach him directly at <b>tamilarasansundarraj@gmail.com</b>!";
     }
 
     // 3. RAG / Generative AI Intent
     if (q.includes('rag') || q.includes('ai') || q.includes('genai') || q.includes('chatbot') || q.includes('langchain') || q.includes('vector') || q.includes('agent')) {
-      return "Tamil has deep expertise in Generative AI and Retrieval-Augmented Generation (RAG):\n\n" +
-             "• <b>10xScale.ai:</b> Designed and deployed context-aware RAG pipelines using LangChain and FastAPI, boosting chatbot accuracy by **40%**.\n" +
-             "• <b>Wonder-AI:</b> Engineered a full-scale conversational map agent in Next.js integrating streaming WebSocket responses and session-context memory.\n" +
-             "• <b>AI Resume Builder:</b> Integrated LangChain and parsing models to semantically optimize candidate resumes for ATS compliance.\n" +
-             "• <b>Voice Agents:</b> Engineered asynchronous Python-based voice pipelines automating WhatsApp/email triggers.";
+      if (currentPersona === 'CTO') {
+        return prefix + "Tamil holds deep technical expertise in RAG architectural implementation:\n\n" +
+               "• <b>Accuracy Optimization:</b> Engineered LangChain context compilation strategies at 10xScale.ai, boosting semantic matching accuracy by **40%**.\n" +
+               "• <b>Real-time Latency:</b> Engineered async FastAPI WebSocket servers streaming conversational maps with latency under **120ms**.\n" +
+               "• <b>ATS Optimizer:</b> Deployed ATS-compliant resume parsers integrating multi-model embeddings and context vector search.\n" +
+               "• <b>Agentic Autonomy:</b> Built automated multi-agent CRM email and text automation systems.";
+      }
+      if (currentPersona === 'Commander') {
+        return prefix + "INTELLIGENCE LOG TRANSMISSION:\n\n" +
+               "• <b>COGNITIVE_TACTICAL:</b> Pinecone and FAISS vector matching systems (Dimensions: 1536).\n" +
+               "• <b>PIPELINE_GROUNDING:</b> +40% LLM context grounding accuracy at 10xScale.ai.\n" +
+               "• <b>WEAPONRY_SPEED:</b> Async WebSockets response streams operating under 120ms.\n" +
+               "• <b>AGENT_COMMANDS:</b> Autonomous CRM execution nodes.";
+      }
+      return "Tamil specializes in Generative AI and Retrieval-Augmented Generation (RAG):\n\n" +
+             "• **10xScale.ai:** Designed context-grounded LangChain pipelines, boosting chatbot response accuracy by **40%**.\n" +
+             "• **Wonder-AI:** Built custom conversational vector maps with streaming WebSocket outputs.\n" +
+             "• **AI Resume Matcher:** Created AST semantic indexers analyzing candidates' ATS matching values.\n" +
+             "• **Voice Pipelines:** Built async Python CRM pipelines triggering automated follow-ups.";
     }
 
     // 4. Contact / Email Intent
     if (q.includes('contact') || q.includes('email') || q.includes('social') || q.includes('github') || q.includes('linkedin') || q.includes('twitter')) {
-      return "You can easily connect with Tamil across multiple channels:\n\n" +
+      return prefix + "You can easily connect with Tamil across multiple channels:\n\n" +
              "• <b>Primary Email:</b> <a href='mailto:tamilarasansundarraj@gmail.com' class='text-[var(--color-accent-cyan)] underline'>tamilarasansundarraj@gmail.com</a>\n" +
-             "• <b>GitHub:</b> github.com (Standard layouts link in footer)\n" +
              "• <b>LinkedIn:</b> linkedin.com\n\n" +
              "Feel free to drop an inquiry inside the **Inquiry Console** at the bottom of the page!";
     }
 
     // 5. Education / Graduation Intent
     if (q.includes('educat') || q.includes('degree') || q.includes('college') || q.includes('university') || q.includes('graduat')) {
-      return "Tamil graduated with a <b>Bachelor of Science in Computer Science</b> from Government Arts and Science College, Coimbatore in 2023.\n\n" +
+      return prefix + "Tamil graduated with a <b>Bachelor of Science in Computer Science</b> from Government Arts and Science College, Coimbatore in 2023.\n\n" +
              "During his studies, he specialized in database management systems, software engineering lifecycles, and atomic web design.";
     }
 
     // 6. Experience / Years Intent
     if (q.includes('experienc') || q.includes('year') || q.includes('history') || q.includes('career') || q.includes('traject')) {
-      return "Tamil has **3 years** of production experience as a Full Stack Developer:\n\n" +
+      if (currentPersona === 'CTO') {
+        return prefix + "Tamil has **3 years** of production experience shipping React/Next.js frontends, FastAPI backends, and LangChain pipelines.\n\n" +
+               "• <b>10xScale.ai (Present):</b> Creates responsive AI-powered CRM systems and enterprise SaaS web portals serving 10,000+ active users.\n" +
+               "• <b>Technical Mentor (Present):</b> Has coached and trained 100+ students in full-stack JavaScript, React, Next.js, and Docker.\n" +
+               "• <b>Industry-Pilot (2023-2024):</b> Led a cross-functional microservices team of 5+ developers delivering learning platforms.";
+      }
+      return prefix + "Tamil has **3 years** of production experience as a Full Stack Developer:\n\n" +
              "• <b>10xScale.ai (Present):</b> Creates responsive AI-powered CRM systems and enterprise SaaS web portals serving 10,000+ active users.\n" +
              "• <b>Technical Mentor (Present):</b> Has coached and trained 100+ students in full-stack JavaScript, React, Next.js, and Docker.\n" +
              "• <b>Industry-Pilot (2023-2024):</b> Led a cross-functional microservices team of 5+ developers delivering learning platforms.\n" +
@@ -93,6 +151,19 @@ export default function AiChatbot() {
     }
 
     // 7. General Fallback Response
+    if (currentPersona === 'CTO') {
+      return prefix + "Tamil is a detail-oriented **Full Stack Developer & GenAI/RAG Architect** with 3 years of experience shipping React/Next.js frontends, FastAPI backends, and LangChain pipelines.\n\n" +
+             "CTO diagnostics:\n" +
+             "• <i>'Explain your RAG experience'</i>\n" +
+             "• <i>'What is your tech stack?'</i>\n" +
+             "• <i>'Are you open for full-time roles?'</i>";
+    }
+    if (currentPersona === 'Commander') {
+      return prefix + "COMMANDER CONSOLE ONLINE. awaiting diagnostic inputs:\n\n" +
+             "• <i>'What is your tech stack?'</i>\n" +
+             "• <i>'Explain your RAG experience'</i>\n" +
+             "• <i>'Status on hire?'</i>";
+    }
     return "I appreciate your query! Tamil is a detail-oriented **Full Stack Developer & GenAI/RAG Architect** with 3 years of experience shipping React/Next.js frontends, FastAPI backends, and LangChain pipelines.\n\n" +
            "Try asking me about:\n" +
            "• <i>'What is your tech stack?'</i>\n" +
@@ -111,7 +182,7 @@ export default function AiChatbot() {
     // 2. Simulate AI "thinking" and stream response
     setTimeout(() => {
       setIsTyping(false);
-      const aiResponse = queryIntent(textToSend);
+      const aiResponse = queryIntent(textToSend, persona);
       setMessages((prev) => [...prev, { sender: 'ai', text: aiResponse }]);
     }, 1000);
   };
@@ -119,12 +190,12 @@ export default function AiChatbot() {
   return (
     <>
       {/* 1. Floating Interactive Toggle Container */}
-      <div className="fixed bottom-6 right-6 z-50 flex items-center gap-3">
+      <div className="fixed bottom-20 md:bottom-6 right-4 md:right-6 z-50 flex items-center gap-3">
         
         {/* Elegant cyber label that fades/slides out, inviting interactions */}
         {!isOpen && (
           <div 
-            onClick={() => setIsOpen(true)}
+            onClick={() => { synth.playClickSound(); setIsOpen(true); }}
             className="hidden sm:flex items-center gap-2 px-3.5 py-2.5 rounded-xl bg-black/60 backdrop-blur-md border border-white/10 hover:border-[var(--color-accent-purple)]/50 text-[10px] font-mono text-white/80 cursor-pointer shadow-[0_8px_32px_rgba(0,0,0,0.5)] transition-all duration-300 hover:shadow-[0_0_20px_rgba(108,99,255,0.15)] group select-none"
           >
             {/* Blinking green dot */}
@@ -139,7 +210,7 @@ export default function AiChatbot() {
 
         {/* Floating Toggle Orb */}
         <button
-          onClick={() => setIsOpen(!isOpen)}
+          onClick={() => { synth.playClickSound(); setIsOpen(!isOpen); }}
           className="relative w-12 h-12 md:w-14 md:h-14 rounded-full flex items-center justify-center text-white shadow-[0_8px_32px_rgba(0,0,0,0.55)] cursor-pointer group transition-all duration-500 overflow-hidden shrink-0"
           style={{
             background: 'linear-gradient(135deg, var(--color-accent-purple) 0%, var(--color-accent-cyan) 100%)'
@@ -165,34 +236,78 @@ export default function AiChatbot() {
 
       {/* 2. Glassmorphic Chat Window */}
       <div
-        className={`fixed bottom-24 right-6 w-[360px] h-[500px] rounded-3xl glass-panel border border-white/10 shadow-[0_20px_50px_rgba(0,0,0,0.65)] overflow-hidden flex flex-col z-50 transition-all duration-500 ease-out transform origin-bottom-right ${
+        className={`fixed bottom-36 md:bottom-24 right-4 md:right-6 w-[calc(100vw-2rem)] sm:w-[360px] h-[60vh] sm:h-[500px] max-h-[500px] rounded-3xl glass-panel border border-white/10 shadow-[0_20px_50px_rgba(0,0,0,0.65)] overflow-hidden flex flex-col z-50 transition-all duration-500 ease-out transform origin-bottom-right ${
           isOpen 
             ? 'opacity-100 scale-100 translate-y-0' 
             : 'opacity-0 scale-75 translate-y-10 pointer-events-none'
         }`}
       >
         {/* Chat Console Header */}
-        <div className="p-4 border-b border-white/5 bg-white/[0.01] flex items-center justify-between">
-          <div className="flex items-center gap-3">
-            <div className="relative w-9 h-9 rounded-full bg-gradient-to-tr from-[var(--color-accent-purple)]/25 to-[var(--color-accent-cyan)]/25 border border-white/15 flex items-center justify-center text-[var(--color-accent-cyan)] shrink-0 shadow-[0_0_15px_rgba(34,211,238,0.15)]">
-              <Bot size={18} className="animate-pulse" />
-              <span className="absolute bottom-0 right-0 w-2.5 h-2.5 rounded-full bg-[#10b981] border border-[var(--color-surface)]" />
-            </div>
-            <div>
-              <div className="font-display font-bold text-xs text-white uppercase tracking-wider flex items-center gap-1.5">
-                <span>Co-Pilot</span>
-                <Sparkles size={10} className="text-[var(--color-accent-purple)] animate-pulse" />
-              </div>
-              <div className="font-mono text-[9px] text-[var(--color-accent-cyan)] uppercase tracking-widest">SYS: ONLINE</div>
-            </div>
-          </div>
+        <div className="p-4 border-b border-white/5 bg-white/[0.01] flex flex-col gap-3 shrink-0">
           
-          <button 
-            onClick={() => setIsOpen(false)}
-            className="p-1 rounded-lg hover:bg-white/5 text-white/40 hover:text-white transition-colors cursor-pointer"
-          >
-            <X size={16} />
-          </button>
+          <div className="flex items-center justify-between">
+            <div className="flex items-center gap-3">
+              <div className={`relative w-9 h-9 rounded-full border flex items-center justify-center shrink-0 shadow-[0_0_15px_rgba(34,211,238,0.15)] transition-all duration-300 ${
+                persona === 'CTO' 
+                  ? 'border-[var(--color-accent-purple)]/30 bg-[var(--color-accent-purple)]/20 text-[var(--color-accent-purple)]'
+                  : persona === 'Commander'
+                    ? 'border-[var(--color-accent-cyan)]/30 bg-[var(--color-accent-cyan)]/20 text-[var(--color-accent-cyan)]'
+                    : 'border-white/15 bg-white/5 text-white/80'
+              }`}>
+                <Bot size={18} className="animate-pulse" />
+                <span className="absolute bottom-0 right-0 w-2.5 h-2.5 rounded-full bg-[#10b981] border border-[var(--color-surface)]" />
+              </div>
+              <div>
+                <div className="font-display font-bold text-xs text-white uppercase tracking-wider flex items-center gap-1.5">
+                  <span>Co-Pilot</span>
+                  <Sparkles size={10} className="text-[var(--color-accent-purple)] animate-pulse" />
+                </div>
+                <div className="font-mono text-[9px] text-[var(--color-accent-cyan)] uppercase tracking-widest">SYS: ONLINE</div>
+              </div>
+            </div>
+            
+            <button 
+              onClick={() => setIsOpen(false)}
+              className="p-1 rounded-lg hover:bg-white/5 text-white/40 hover:text-white transition-colors cursor-pointer"
+            >
+              <X size={16} />
+            </button>
+          </div>
+
+          {/* Recruiter Persona selector bar */}
+          <div className="flex gap-1.5 font-mono text-[8px] uppercase tracking-wider border-t border-white/5 pt-2 select-none">
+            <button
+              onClick={() => { synth.playClickSound(); setPersona('Recruiter'); }}
+              className={`px-2 py-0.5 rounded border transition-all duration-300 cursor-pointer ${
+                persona === 'Recruiter'
+                  ? 'border-white/20 bg-white/10 text-white font-semibold'
+                  : 'border-white/5 text-white/40 hover:text-white'
+              }`}
+            >
+              Recruiter
+            </button>
+            <button
+              onClick={() => { synth.playClickSound(); setPersona('CTO'); }}
+              className={`px-2 py-0.5 rounded border transition-all duration-300 cursor-pointer ${
+                persona === 'CTO'
+                  ? 'border-[var(--color-accent-purple)]/45 bg-[var(--color-accent-purple)]/10 text-[var(--color-accent-purple)] font-semibold'
+                  : 'border-white/5 text-white/40 hover:text-white'
+              }`}
+            >
+              CTO
+            </button>
+            <button
+              onClick={() => { synth.playClickSound(); setPersona('Commander'); }}
+              className={`px-2 py-0.5 rounded border transition-all duration-300 cursor-pointer ${
+                persona === 'Commander'
+                  ? 'border-[var(--color-accent-cyan)]/45 bg-[var(--color-accent-cyan)]/10 text-[var(--color-accent-cyan)] font-semibold'
+                  : 'border-white/5 text-white/40 hover:text-white'
+              }`}
+            >
+              Commander
+            </button>
+          </div>
+
         </div>
 
         {/* Message logs area */}
@@ -243,7 +358,7 @@ export default function AiChatbot() {
 
         {/* Suggestion Chips */}
         {messages.length === 1 && !isTyping && (
-          <div className="px-4 pb-2 flex flex-wrap gap-2">
+          <div className="px-4 pb-2 flex flex-wrap gap-2 select-none">
             {quickPrompts.map((prompt) => (
               <button
                 key={prompt}

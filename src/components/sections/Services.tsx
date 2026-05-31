@@ -2,9 +2,7 @@ import { useEffect, useRef, useState } from 'react';
 import { gsap } from 'gsap';
 import { ScrollTrigger } from 'gsap/ScrollTrigger';
 import { getServices, Service } from '../../lib/dataAdapter';
-import { BrainCircuit, LayoutTemplate, Server } from 'lucide-react';
-import VoiceAgentPlayground from '../ui/VoiceAgentPlayground';
-import RagDebugger from '../ui/RagDebugger';
+import { BrainCircuit, LayoutTemplate, Server, FlaskConical } from 'lucide-react';
 
 gsap.registerPlugin(ScrollTrigger);
 
@@ -14,11 +12,26 @@ const iconMap: Record<string, React.ReactNode> = {
   'Server': <Server size={32} className="text-white" />
 };
 
+/* Lab tags shown on each card to hint at the Playground Dock */
+const labsMap: Record<string, { labels: string[]; color: string }> = {
+  'frontend': {
+    labels: ['GSAP Motion', 'Responsive Design', 'Component Architecture'],
+    color: 'var(--color-accent-purple)'
+  },
+  'genai': {
+    labels: ['Voice Call Simulator', 'RAG Pipeline Tracer', 'Agent Orchestration'],
+    color: 'var(--color-accent-cyan)'
+  },
+  'backend': {
+    labels: ['API Specs Console', 'TamilScale CRM Simulator', 'PostgreSQL Logs'],
+    color: 'var(--color-accent-cyan)'
+  }
+};
+
 export default function Services() {
   const [services, setServices] = useState<Service[]>([]);
   const sectionRef = useRef<HTMLElement>(null);
   const cardsRef = useRef<(HTMLDivElement | null)[]>([]);
-  const [activeGenAiTab, setActiveGenAiTab] = useState<'voice' | 'rag'>('voice');
 
   useEffect(() => {
     getServices().then(setServices);
@@ -44,16 +57,43 @@ export default function Services() {
             start: 'top 80%'
           },
           onComplete: () => {
-            // 2. Infinite Staggered Floating Animation (Runs once the card has fully entered)
+            // 2. Flash highlight pulses on all cards
+            const genAiCard = cardsRef.current[1];
+            const backendCard = cardsRef.current[2];
+            
+            if (genAiCard && backendCard) {
+              const tl = gsap.timeline({ repeat: 2, yoyo: true });
+              tl.to(genAiCard, {
+                boxShadow: '0 0 30px rgba(108,99,255,0.45)',
+                borderColor: 'rgba(108,99,255,0.7)',
+                duration: 0.6,
+                ease: 'sine.inOut'
+              })
+              .to(backendCard, {
+                boxShadow: '0 0 30px rgba(34,211,238,0.45)',
+                borderColor: 'rgba(34,211,238,0.7)',
+                duration: 0.6,
+                ease: 'sine.inOut'
+              }, 0);
+
+              tl.eventCallback('onComplete', () => {
+                gsap.to([genAiCard, backendCard], {
+                  clearProps: 'boxShadow,borderColor',
+                  duration: 0.8
+                });
+              });
+            }
+
+            // 3. Infinite Staggered Floating Animation
             cardsRef.current.forEach((card, index) => {
               if (!card) return;
               gsap.to(card, {
-                y: -10, // Float up by 10px
-                duration: 3 + index * 0.6, // Staggered cycle duration for asynchronous breathing
+                y: -10,
+                duration: 3 + index * 0.6,
                 repeat: -1,
                 yoyo: true,
                 ease: 'sine.inOut',
-                delay: index * 0.25 // Subtle staggered delay
+                delay: index * 0.25
               });
             });
           }
@@ -86,81 +126,82 @@ export default function Services() {
         </h2>
 
         <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-6">
-          {services.map((service, i) => (
-            <div 
-              key={service.id}
-              ref={el => { cardsRef.current[i] = el; }}
-              onMouseMove={handleMouseMove}
-              className={`group relative p-8 rounded-3xl glass-panel border border-white/10 hover:bg-white/[0.04] transition-all duration-500 overflow-hidden ${i === 0 ? 'md:col-span-2 lg:col-span-1' : ''}`}
-            >
-              {/* Dynamic Interactive Mouse-Tracking Spotlight Glow */}
+          {services.map((service, i) => {
+            const labs = labsMap[service.id];
+            return (
               <div 
-                className="absolute inset-0 opacity-0 group-hover:opacity-100 transition-opacity duration-300 pointer-events-none z-0"
-                style={{
-                  background: `radial-gradient(350px circle at var(--mouse-x, 0px) var(--mouse-y, 0px), ${
-                    i === 0 
-                      ? 'rgba(108,99,255,0.12)' 
-                      : i === 1 
-                        ? 'rgba(34,211,238,0.12)' 
-                        : 'rgba(255,255,255,0.08)'
-                  }, transparent 80%)`
-                }}
-              />
-              
-              <div className="relative z-10 flex flex-col h-full justify-between">
-                <div>
-                  <div className="mb-6 p-4 inline-block rounded-2xl bg-white/5 border border-white/5 group-hover:scale-110 transition-transform duration-500">
-                    {iconMap[service.icon]}
-                  </div>
-                  <h3 className="font-display font-bold text-2xl mb-4 text-white group-hover:text-[var(--color-accent-cyan)] transition-colors">{service.title}</h3>
-                  <p className="font-sans font-light text-white/60 leading-relaxed mb-8">
-                    {service.description}
-                  </p>
-                </div>
-
-                <ul className="space-y-3">
-                  {service.features.map((feature, idx) => (
-                    <li key={idx} className="flex items-center text-sm font-mono text-white/70">
-                      <span className="w-1.5 h-1.5 rounded-full bg-[var(--color-accent-purple)] mr-3"></span>
-                      {feature}
-                    </li>
-                  ))}
-                </ul>
-
-                {/* Render Interactive Switchable Sandbox Console on GenAI Card */}
-                {service.id === 'genai' && (
-                  <div className="mt-8 border-t border-white/5 pt-6">
-                    {/* High-tech selector switcher */}
-                    <div className="flex gap-2 font-mono text-[9px] uppercase tracking-wider mb-4 border-b border-white/5 pb-2">
-                      <button
-                        onClick={() => setActiveGenAiTab('voice')}
-                        className={`px-3 py-1 rounded-md border transition-all duration-300 cursor-pointer ${
-                          activeGenAiTab === 'voice'
-                            ? 'border-[var(--color-accent-cyan)]/30 bg-[var(--color-accent-cyan)]/10 text-[var(--color-accent-cyan)] font-semibold'
-                            : 'border-white/5 text-white/40 hover:text-white'
-                        }`}
-                      >
-                        [Voice Call Simulator]
-                      </button>
-                      <button
-                        onClick={() => setActiveGenAiTab('rag')}
-                        className={`px-3 py-1 rounded-md border transition-all duration-300 cursor-pointer ${
-                          activeGenAiTab === 'rag'
-                            ? 'border-[var(--color-accent-purple)]/30 bg-[var(--color-accent-purple)]/10 text-[var(--color-accent-purple)] font-semibold'
-                            : 'border-white/5 text-white/40 hover:text-white'
-                        }`}
-                      >
-                        [RAG Pipeline Tracer]
-                      </button>
+                key={service.id}
+                ref={el => { cardsRef.current[i] = el; }}
+                onMouseMove={handleMouseMove}
+                className={`group relative p-8 rounded-3xl glass-panel border border-white/10 hover:bg-white/[0.04] transition-all duration-500 overflow-hidden ${i === 0 ? 'md:col-span-2 lg:col-span-1' : ''}`}
+              >
+                {/* Dynamic Interactive Mouse-Tracking Spotlight Glow */}
+                <div 
+                  className="absolute inset-0 opacity-0 group-hover:opacity-100 transition-opacity duration-300 pointer-events-none z-0"
+                  style={{
+                    background: `radial-gradient(350px circle at var(--mouse-x, 0px) var(--mouse-y, 0px), ${
+                      i === 0 
+                        ? 'rgba(108,99,255,0.12)' 
+                        : i === 1 
+                          ? 'rgba(34,211,238,0.12)' 
+                          : 'rgba(255,255,255,0.08)'
+                    }, transparent 80%)`
+                  }}
+                />
+                
+                <div className="relative z-10 flex flex-col h-full justify-between">
+                  <div>
+                    <div className="mb-6 p-4 inline-block rounded-2xl bg-white/5 border border-white/5 group-hover:scale-110 transition-transform duration-500">
+                      {iconMap[service.icon]}
                     </div>
-
-                    {/* Active Sandbox rendering */}
-                    {activeGenAiTab === 'voice' ? <VoiceAgentPlayground /> : <RagDebugger />}
+                    <h3 className="font-display font-bold text-2xl mb-4 text-white group-hover:text-[var(--color-accent-cyan)] transition-colors">{service.title}</h3>
+                    <p className="font-sans font-light text-white/60 leading-relaxed mb-8">
+                      {service.description}
+                    </p>
                   </div>
-                )}
+
+                  <ul className="space-y-3">
+                    {service.features.map((feature, idx) => (
+                      <li key={idx} className="flex items-center text-sm font-mono text-white/70">
+                        <span className="w-1.5 h-1.5 rounded-full bg-[var(--color-accent-purple)] mr-3"></span>
+                        {feature}
+                      </li>
+                    ))}
+                  </ul>
+
+                  {/* Labs Reference — Compact tag row pointing users to the Playground Dock */}
+                  {labs && (
+                    <div className="mt-6 pt-5 border-t border-white/5">
+                      <div className="flex items-center gap-1.5 mb-3">
+                        <FlaskConical size={10} style={{ color: labs.color }} />
+                        <span className="font-mono text-[8px] uppercase tracking-[0.15em] text-white/35 select-none">
+                          Interactive Labs available
+                        </span>
+                      </div>
+                      <div className="flex flex-wrap gap-1.5">
+                        {labs.labels.map((label) => (
+                          <span
+                            key={label}
+                            className="px-2.5 py-1 rounded-lg text-[8px] font-mono uppercase tracking-wider border transition-all duration-300"
+                            style={{
+                              borderColor: `color-mix(in srgb, ${labs.color} 20%, transparent)`,
+                              backgroundColor: `color-mix(in srgb, ${labs.color} 5%, transparent)`,
+                              color: `color-mix(in srgb, ${labs.color} 70%, white)`
+                            }}
+                          >
+                            {label}
+                          </span>
+                        ))}
+                      </div>
+                      <p className="font-mono text-[7px] text-white/20 mt-2 uppercase tracking-wider select-none">
+                        ← Use the Labs dock on the left to open full playground
+                      </p>
+                    </div>
+                  )}
+                </div>
               </div>
-            </div>
-          ))}
+            );
+          })}
         </div>
       </div>
     </section>
